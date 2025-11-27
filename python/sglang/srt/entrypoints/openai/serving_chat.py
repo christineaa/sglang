@@ -211,8 +211,19 @@ class OpenAIServingChat(OpenAIServingBase):
             and self.tokenizer_manager.model_config.hf_config.model_type == "gpt_oss"
         )
 
+        # Check if model is GLM series (ChatGLM, GLM-4, GLM-4.5, etc.)
+        is_glm = (
+            hasattr(self.tokenizer_manager.model_config, "hf_config")
+            and hasattr(self.tokenizer_manager.model_config.hf_config, "model_type")
+            and "glm" in self.tokenizer_manager.model_config.hf_config.model_type.lower()
+        )
+
         # GptOss model needs to keep special tokens for harmony parsing
         if is_gpt_oss:
+            request.skip_special_tokens = False
+
+        # GLM models need to preserve special tokens (including custom ones added during training)
+        if is_glm:
             request.skip_special_tokens = False
 
         tool_call_constraint = None

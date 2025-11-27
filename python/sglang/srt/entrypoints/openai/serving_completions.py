@@ -62,6 +62,17 @@ class OpenAIServingCompletion(OpenAIServingBase):
         raw_request: Request = None,
     ) -> tuple[GenerateReqInput, CompletionRequest]:
         """Convert OpenAI completion request to internal format"""
+        # Check if model is GLM series (ChatGLM, GLM-4, GLM-4.5, etc.)
+        is_glm = (
+            hasattr(self.tokenizer_manager.model_config, "hf_config")
+            and hasattr(self.tokenizer_manager.model_config.hf_config, "model_type")
+            and "glm" in self.tokenizer_manager.model_config.hf_config.model_type.lower()
+        )
+
+        # GLM models need to preserve special tokens (including custom ones added during training)
+        if is_glm:
+            request.skip_special_tokens = False
+
         # NOTE: with openai API, the prompt's logprobs are always not computed
         if request.echo and request.logprobs:
             logger.warning(
